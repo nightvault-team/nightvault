@@ -6,6 +6,19 @@
 
 Live app: **https://nightvault.uk**
 
+## Token
+
+| | |
+|---|---|
+| Name | NightVault |
+| Ticker | NIGHTVAULT |
+| Chain | Robinhood Chain mainnet (chain 4663) |
+| Contract (CA) | `0x26d880d51559fc2ed2a147f78ea3bb22e15fbac1` |
+| Launched via | Pons |
+| Total supply | 1,000,000,000 |
+
+This is the only official contract. Always check the CA on [nightvault.uk](https://nightvault.uk) before you buy. You don't need the token to use the vault.
+
 Nightvault keeps your balance in sealed notes. Only your vault key can open or spend them. Every action inside the vault comes with a zero-knowledge proof. Your browser builds the proof, and the contract checks it on chain. There is no relayer and no server holding keys. Your wallet signs and sends every transaction.
 
 ---
