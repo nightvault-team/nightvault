@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.png" alt="Nightvault" width="100%"></p>
+
 # Nightvault
 
 **A private vault for stock tokens and dollars, with private swaps, pools, staking and perpetuals.**
