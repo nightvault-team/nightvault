@@ -126,3 +126,5 @@ npm run serve     # opens the site at http://localhost:8080
 ## License
 
 [MIT](LICENSE)
+
+[![NightVault on HEY Research Lab](https://heyresearch.xyz/api/badge/nightvault)](https://heyresearch.xyz/project/nightvault?utm_source=badge&utm_medium=readme)
