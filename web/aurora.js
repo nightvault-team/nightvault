@@ -1,0 +1,8 @@
+(()=>{const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';document.body.prepend(c);
+const x=c.getContext('2d');let w=0,h=0;function fit(){const d=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0)}fit();addEventListener('resize',()=>{fit();if(reduce)draw()});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let T=0,last=performance.now(),acc=0;
+const B=[['63,211,160',46,1.4,.22,.5,.12],['224,189,122',36,2,-.16,.72,.08],['63,211,160',30,2.7,.3,.34,.06]];
+function draw(){x.fillStyle='#050b09';x.fillRect(0,0,w,h);x.strokeStyle='rgba(224,189,122,.04)';x.lineWidth=1;const gs=40,off=(T*6)%gs;x.beginPath();for(let gx=-gs+off;gx<w;gx+=gs){x.moveTo(gx,0);x.lineTo(gx,h)}for(let gy=0;gy<h;gy+=gs){x.moveTo(0,gy);x.lineTo(w,gy)}x.stroke();
+x.globalCompositeOperation='lighter';for(const [col,amp,fr,sp,yb,al] of B){const y0=h*yb,g=x.createLinearGradient(0,y0-120,0,y0+160);g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(.45,`rgba(${col},${al})`);g.addColorStop(1,`rgba(${col},0)`);x.fillStyle=g;x.beginPath();x.moveTo(0,h);for(let i=0;i<=60;i++){const t=i/60;x.lineTo(t*w,y0+Math.sin(t*fr*Math.PI*2+T*sp*3)*amp+Math.sin(t*7+T*sp*5)*amp*.3)}x.lineTo(w,h);x.closePath();x.fill()}x.globalCompositeOperation='source-over'}
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;if(acc>=1/30){T+=acc;acc=0;draw()}requestAnimationFrame(frame)}
+draw();if(!reduce)requestAnimationFrame(frame)})();

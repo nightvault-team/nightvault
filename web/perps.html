@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Perp pool · Nightvault mainnet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050b09;--card:#0b1411;--line:#2a2219;--line2:#3a2f20;--gold:#e0bd7a;--gold2:#a8854c;--em:#3fd3a0;--warn:#e6a35c;--bad:#e46c5c;--ink:#f1e8d6;--mute:#a39880;--dim:#6d6352;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:32px max(5vw,16px) 64px}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.brand{font:600 22px "Cormorant Garamond",serif;color:var(--gold);text-decoration:none}
+.back{color:var(--mute);font-size:14px;text-decoration:none;margin-right:auto;margin-left:12px}.back:hover{color:var(--gold)}
+.pill{font:500 12px "JetBrains Mono",monospace;color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:3px 10px}
+h1{font:600 clamp(34px,5vw,48px)/1.05 "Cormorant Garamond",serif;margin:0 0 8px}h2{font:600 24px "Cormorant Garamond",serif;margin:0 0 10px}
+.lead{color:var(--mute);margin:0 0 20px;max-width:66ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{min-width:0}
+input,select{width:100%;background:#07100d;border:1px solid var(--line2);border-radius:10px;color:var(--ink);font:14px "JetBrains Mono",monospace;padding:10px 12px;margin-top:8px}
+.amt{display:flex;gap:8px;align-items:center}.amt input{flex:1;min-width:0}.amt .max{margin-top:8px;padding:9px 12px;flex:none}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink)}.chk input{width:auto;margin:0}
+.tips a{color:var(--gold);overflow-wrap:anywhere}
+label{font-size:13px;color:var(--mute);display:block;margin-top:10px}.tablewrap{overflow-x:auto}
+button{font:600 14px Manrope,sans-serif;border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--gold2);background:transparent;color:var(--gold);margin-top:12px}
+button.main{background:var(--gold);color:#1a140a;border-color:var(--gold)}button:disabled{opacity:.45;cursor:default}
+.mono{font:13px "JetBrains Mono",monospace;color:var(--mute);overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font:14px "JetBrains Mono",monospace}
+th{font:500 12px Manrope,sans-serif;color:var(--mute)}td:first-child,th:first-child{text-align:left}
+.status{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#07100d;font-size:14px;color:var(--mute);min-height:1.4em}.status.ok{color:var(--em)}.status.bad{color:var(--bad)}
+.warn{font-size:13px;color:var(--warn)}ul.tips{color:var(--mute);font-size:14px;padding-left:18px;margin:8px 0 0}
+.hb{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 "JetBrains Mono",monospace;color:#e9cb8e;background:#0c1511;border:1px solid #2a3d33;border-radius:999px;padding:8px 13px 8px 8px;text-decoration:none;margin-left:12px;white-space:nowrap;transition:border-color .2s,transform .2s}.hb:hover{border-color:#e0bd7a;transform:translateX(-3px)}.hb b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:linear-gradient(180deg,#e9cb8e,#b8945a);color:#140f07;font-size:12px}
+.tools{display:flex;gap:6px;overflow-x:auto;margin:18px 0 22px;padding-bottom:4px;scrollbar-width:none}.tools::-webkit-scrollbar{display:none}
+.tools a{flex:none;padding:9px 14px;border:1px solid var(--line);border-radius:999px;color:var(--mute);text-decoration:none;font-size:14px;white-space:nowrap}
+.tools a:hover{color:var(--gold);border-color:#e0bd7a66}.tools a.on{color:#140f07;background:linear-gradient(180deg,#e9cb8e,#b8945a);border-color:transparent;font-weight:600}
+.tools a.ext{color:var(--gold)}
+[data-tool]{display:none}
+#app{display:flex;flex-direction:column}#app>*{order:1}#app>.grid:first-child{order:5;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}#app>.panel{order:9}
+#app>.grid:first-child .panel h2{font-size:22px}
+[data-tool="perps"]:not([hidden]){display:block}
+</style></head><body><div class="wrap">
+<header class="top"><a class="brand" href="/">Nightvault</a><a class="hb" href="/"><b>←</b>Home</a><a class="back" href="/account">Account</a><span class="pill" data-net="Mainnet" data-test="Testnet · test tokens only">Mainnet</span></header>
+<nav class="tools"><a href="./shield.html">Shield</a><a href="./send.html">Send</a><a href="./withdraw.html">Withdraw</a><a href="./swap.html">Swap</a><a href="./pools.html">Pools</a><a href="./stake.html">Stake</a><a href="./perps.html" class="on">Perp pool</a><a class="ext" href="./trade.html">Trade terminal →</a></nav>
+<script>if(location.search)document.currentScript.previousElementSibling.querySelectorAll("a").forEach(a=>a.href+=location.search)</script>
+<h1>Perp pool</h1>
+<p class="lead">Be the other side of every perpetual trade. The pool earns fees and what traders lose, and pays what traders win.</p>
+<div class="status" id="status">Loading…</div>
+<div id="app">
+<div class="grid">
+  <div class="panel"><h2>1 · Wallet</h2><p class="mono" id="who">Not connected</p><button class="main" id="bConnect">Connect wallet</button>
+    <p class="mono">Vault contract: <span id="poolAddr"></span></p></div>
+  <div class="panel"><h2>2 · Vault key</h2>
+    <div id="keyNone"><p class="mono">Your vault key is separate from your wallet. It lives only in this browser.</p>
+      <button class="main" id="bNewKey">Create vault key</button>
+      <label>Or restore from a backup<input id="restore" placeholder="0x… backup" autocomplete="off" spellcheck="false"></label><button id="bRestore">Restore</button></div>
+    <div id="keySome" hidden><label>Your Nightvault address (share this to receive)</label><p class="mono" id="myAddr"></p>
+      <div class="row"><button id="bCopy">Copy address</button><button id="bBackup">Show backup</button><button id="bSync">Refresh</button></div>
+      <div id="backupBox" hidden><p class="warn">Hides again after 60 seconds. Anyone with this backup can spend your shielded tokens. Write it down offline. Never paste it into chat, a website or a screenshot.</p><p class="mono" id="backup"></p></div></div></div>
+  <div class="panel"><h2>Shielded balance</h2><table><thead><tr><th>Token</th><th>Amount</th><th>Notes</th></tr></thead><tbody id="bal"></tbody></table></div>
+</div>
+<div class="grid">
+  <div class="panel" data-tool="shield"><h2>Shield</h2><p class="mono">Wallet → vault. You approve the exact amount only.</p>
+    <label>Token<select id="shTok"></select></label><label>Amount<span class="amt"><input id="shAmt" inputmode="decimal" placeholder="Type an amount"><button type="button" class="max" data-for="shAmt" data-tok="shTok">Max</button></span></label><button class="main" id="bShield">Shield</button><div class="row testonly" style="margin-top:8px"><button id="bFaucet">Get 1,000 test dollars</button></div></div>
+  <div class="panel" data-tool="send"><h2>Private send</h2><p class="mono">Vault → another vault address. Nothing about amount or recipient is public.</p>
+    <label>Token<select id="sdTok"></select></label><label>Amount<span class="amt"><input id="sdAmt" inputmode="decimal" placeholder="Type an amount"><button type="button" class="max" data-for="sdAmt" data-tok="sdTok">Max</button></span></label>
+    <label>To (nvk1…)<input id="sdTo" placeholder="nvk1…" autocomplete="off" spellcheck="false"></label><button class="main" id="bSend">Send privately</button></div>
+  <div class="panel" data-tool="withdraw"><h2>Withdraw</h2><p class="mono">Vault → any 0x wallet. The amount and receiving wallet become public.</p>
+    <label>Token<select id="wdTok"></select></label><label>Amount<span class="amt"><input id="wdAmt" inputmode="decimal" placeholder="Type an amount"><button type="button" class="max" data-for="wdAmt" data-tok="wdTok">Max</button></span></label>
+    <label>To (0x…)<input id="wdTo" placeholder="0x…" autocomplete="off" spellcheck="false"></label><button class="main" id="bWithdraw">Withdraw</button></div>
+</div>
+<div class="grid">
+  <div class="panel" data-tool="swap"><h2>Private swap</h2><p class="mono">Sealed notes in, sealed notes out. Your wallet is not used for the tokens.</p>
+    <div class="row"><label style="flex:1">From<select id="swFrom"></select></label><label style="flex:1">To<select id="swTo"></select></label></div>
+    <label>Amount<span class="amt"><input id="swAmt" inputmode="decimal" placeholder="Type an amount"><button type="button" class="max" data-for="swAmt" data-tok="swFrom">Max</button></span></label>
+    <label>Max price move<select id="swSlip"><option value="50">0.5%</option><option value="100">1%</option><option value="200">2%</option></select></label>
+    <p class="mono" id="swQuote">Type an amount to see an estimate.</p>
+    <button class="main" id="bSwap">Swap privately</button>
+    <p class="warn">Public on chain: which two tokens and how much. Hidden: whose notes paid and who received. If the pool would give more than your minimum, the extra stays in the pool.</p></div>
+  <div class="panel" data-tool="pools"><h2>Pools</h2><div class="tablewrap"><table><thead><tr><th>Pool</th><th>Holds</th><th>Yours</th></tr></thead><tbody id="pools"></tbody></table></div>
+    <label>Pool<select id="lpPair"></select></label>
+    <div class="row"><label style="flex:1">Amount<input id="lpA" inputmode="decimal" placeholder="Type an amount"></label><label style="flex:1">Amount<input id="lpB" inputmode="decimal" placeholder="Type an amount"></label></div>
+    <p class="mono" id="lpHint"></p>
+    <label class="chk"><input type="checkbox" id="lpPriv"> Keep my position private</label>
+    <p class="mono" id="lpSrc"></p>
+    <button class="main" id="bAddLp">Add liquidity</button>
+    <p class="mono" id="lpMine"></p>
+    <div class="row"><label style="flex:1">Take out<select id="rmPct"><option value="25">25%</option><option value="50">50%</option><option value="100">100%</option></select></label><button id="bRmLp" style="align-self:flex-end">Remove liquidity</button></div>
+    <p class="warn">Public on chain either way: the pool, the amounts and the number of shares. A private position hides whose notes paid, who holds the share and who gets the tokens back. Providers earn the 0.30% swap fee and can end up with less than if they had just held.</p></div>
+  <div class="panel" data-tool="stake" id="stakePanel"><h2>Stake</h2><p class="mono">Put one token to work. You earn a share of the 0.30% fee on every swap in the pool, and your position stays private.</p>
+    <div class="row"><label style="flex:1">Pool<select id="stPair"></select></label><label style="flex:1">Token<select id="stTok"></select></label></div>
+    <label>Amount<span class="amt"><input id="stAmt" inputmode="decimal" placeholder="Type an amount"><button type="button" class="max" data-for="stAmt" data-tok="stTok">Max</button></span></label>
+    <label>Max price move<select id="stSlip"><option value="10">0.1%</option><option value="50">0.5%</option><option value="100">1%</option></select></label>
+    <p class="mono" id="stInfo">Pick a pool and a token.</p>
+    <button class="main" id="bStake">Stake privately</button>
+    <p class="mono" id="stMine"></p>
+    <div class="row"><label style="flex:1">Unstake<select id="stPct"><option value="25">25%</option><option value="50">50%</option><option value="100">100%</option></select></label><button id="bUnstake" style="align-self:flex-end">Unstake</button></div>
+    <label class="chk"><input type="checkbox" id="stBack" checked> <span id="stBackTxt">Get it all back as one token</span></label>
+    <p class="warn">Staking is two private steps you sign one after the other: about half is swapped into the other token, then both go into the pool. Fees are earned in both tokens. If one token's price moves against the other, you can get back less than you put in. There is no fixed rate.</p></div>
+</div>
+<div id="perpBox">
+<div class="grid">
+  <div class="panel" data-tool="none"><h2>Trade</h2>
+    <div class="row"><label style="flex:1">Market<select id="pMkt"></select></label><label style="flex:1">Side<select id="pSide"><option value="long">Long</option><option value="short">Short</option></select></label></div>
+    <div class="row"><label style="flex:1">Margin token<select id="pCol"></select></label><label style="flex:1">Leverage<select id="pLev"><option value="1">1x</option><option value="2" selected>2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option></select></label></div>
+    <label>Margin from your shielded balance<span class="amt"><input id="pAmt" inputmode="decimal" placeholder="Type an amount"><button type="button" class="max" data-for="pAmt" data-tok="pCol">Max</button></span></label>
+    <label>Max price move when opening<select id="pSlip"><option value="50">0.5%</option><option value="100" selected>1%</option><option value="200">2%</option></select></label>
+    <p class="mono" id="pInfo">Loading markets…</p>
+    <div class="row"><button class="main" id="bOpen">Open position</button></div>
+    <p class="warn">Public on chain: the market, long or short, size, margin and entry price. Hidden: whose notes paid and who holds the position. Fees: 0.10% to open, 0.10% to close, and 0.001% of size per hour while open. Margin in a stock token counts at 80% of its value.</p></div>
+  <div class="panel" data-tool="none"><h2>Your positions</h2><div class="tablewrap"><table><thead><tr><th>Position</th><th>Size</th><th>Entry</th><th>Now</th><th>Profit / loss</th></tr></thead><tbody id="pPos"></tbody></table></div>
+    <button id="bPerpRefresh">Refresh</button>
+    <p class="warn">If losses bring a position close to its margin (equity under 5% of size), anyone can liquidate it and earn 0.5% of size from the margin. The rest of the margin goes to the pool. Profit on one position is capped at 100% of its size, which the pool sets aside when you open. When you close, the amount you get is fixed inside your private proof, at most 0.1% under the live payout; anything above it stays in the pool.</p></div>
+  <div class="panel" data-tool="perps"><h2>Perp liquidity</h2><p class="mono">Be the other side of every trade. The pool earns trading fees and what traders lose, and pays what traders win.</p>
+    <label>Token<select id="plCol"></select></label>
+    <p class="mono" id="plInfo"></p>
+    <label>Amount from your shielded balance<span class="amt"><input id="plAmt" inputmode="decimal" placeholder="Type an amount"><button type="button" class="max" data-for="plAmt" data-tok="plCol">Max</button></span></label>
+    <button class="main" id="bPlIn">Add privately</button>
+    <p class="mono" id="plMine"></p>
+    <div class="row"><label style="flex:1">Take out<select id="plPct"><option value="25">25%</option><option value="50">50%</option><option value="100">100%</option></select></label><button id="bPlOut" style="align-self:flex-end">Take out</button></div>
+    <p class="warn">When traders win, the pool loses. The share of the pool backing open positions cannot be taken out until those positions close.</p></div>
+</div>
+</div>
+<div class="panel" data-tool="shield" style="margin-top:14px"><h2>Bringing tokens in</h2>
+  <p style="color:var(--mute);font-size:14px">Nightvault does not run a bridge and never holds your tokens on another chain. To move assets onto Robinhood Chain, use the routes listed in Robinhood's own documentation, then shield them here.</p>
+  <ul class="tips">
+    <li>Official bridging guide: <a href="https://docs.robinhood.com/chain/bridging/" rel="noopener">docs.robinhood.com/chain/bridging</a></li>
+    <li class="testonly">Testnet tokens for trying the vault: <a href="https://faucet.testnet.chain.robinhood.com" rel="noopener">faucet.testnet.chain.robinhood.com</a></li>
+    <li>Only use bridge links from Robinhood's documentation. Lookalike bridge sites exist.</li>
+    <li>Bridging is public: the amount and both addresses are visible. Waiting before you shield, and shielding a different amount, makes the two harder to link.</li>
+  </ul></div>
+<div class="panel" data-tool="shield" style="margin-top:14px"><h2>Good to know</h2><ul class="tips">
+  <li class="testonly">This is a testnet preview. Use test tokens only.</li>
+  <li>Your connected wallet pays gas and is visible as the sender of each vault transaction. A relayer that hides this is planned, not live.</li>
+  <li>Shielding and withdrawing the same amount a minute apart is easy to link. Waiting and using different amounts helps.</li>
+  <li>Test pools are not markets. The first provider sets the ratio, so the swap rate says nothing about real share prices.</li>
+  <li>For more privacy, pay gas from a separate wallet that holds nothing else.</li>
+  <li>Each stock token is controlled by its issuer. The issuer can pause a token: while paused, withdraw fails, but your notes stay in the vault. On mainnet the token contracts also include functions to burn tokens from an address. Nightvault cannot undo either.</li>
+  <li>While the vault is new, each token has a deposit cap. Shielding or adding liquidity above it is refused. Withdrawals are never capped.</li>
+  <li>Check that every token in the vault is backed, any time: <a href="./monitor.html">Vault monitor</a>.</li>
+</ul></div>
+</div></div>
+<script src="./snarkjs.min.js"></script>
+<script type="module">import { start } from "./vault.bundle.js"; start();</script>
+<script src="aurora.js" defer></script>
+</body></html>

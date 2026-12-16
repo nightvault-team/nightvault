@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vault monitor · Nightvault</title>
+<meta name="description" content="Live, read-only check that every token in the Nightvault vault is backed: vault balance, pool reserves and shielded total.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work · IDEA a bank's daily reconciliation sheet · PICTURE backing bars per token
+   COLOUR night green ground, parchment ink, gold + emerald, red only for a failed check
+   TYPE Cormorant Garamond titles, Manrope text, JetBrains Mono figures
+   LAYOUT verdict line, then one bar per token, then the detail table and admin facts */
+:root{--bg:#050b09;--card:#0b1411;--line:#2a2219;--line2:#3a2f20;--gold:#e0bd7a;--gold2:#a8854c;--em:#3fd3a0;--warn:#e6a35c;--bad:#e46c5c;--ink:#f1e8d6;--mute:#a39880;--dim:#6d6352;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:32px max(5vw,16px,env(safe-area-inset-left,0px)) 64px}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.brand{font:600 22px "Cormorant Garamond",serif;color:var(--gold);text-decoration:none}
+.back{color:var(--mute);font-size:14px;text-decoration:none;margin-right:auto;margin-left:12px}.back:hover{color:var(--gold)}
+.pill{font:500 12px "JetBrains Mono",monospace;color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:3px 10px}
+h1{font:600 clamp(34px,5vw,48px)/1.05 "Cormorant Garamond",serif;margin:0 0 8px;letter-spacing:-.01em}h2{font:600 24px "Cormorant Garamond",serif;margin:0 0 10px}
+.lead{color:var(--mute);margin:0 0 20px;max-width:66ch}
+.verdict{font:600 20px Manrope,sans-serif;margin:6px 0 4px}.verdict.ok{color:var(--em)}.verdict.bad{color:var(--bad)}.verdict.wait{color:var(--mute)}
+.when{font:13px "JetBrains Mono",monospace;color:var(--dim)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0;margin-top:14px}
+.bars{display:grid;gap:16px}
+.bar .head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font:14px "JetBrains Mono",monospace}
+.bar .head b{font:600 16px Manrope,sans-serif;color:var(--ink)}
+.track{display:flex;height:22px;border-radius:6px;overflow:hidden;background:#07100d;border:1px solid var(--line2);margin-top:6px}
+.track i{display:block;height:100%}.track .res{background:var(--gold2)}.track .shd{background:var(--em)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}
+td,th{white-space:nowrap;padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font:14px "JetBrains Mono",monospace}
+th{font:500 12px Manrope,sans-serif;color:var(--mute)}td:first-child,th:first-child{text-align:left}
+.ok{color:var(--em)}.bad{color:var(--bad)}.mute{color:var(--mute)}
+dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:6px 16px;margin:0;font-size:14px}dt{color:var(--mute)}dd{margin:0;font:13px "JetBrains Mono",monospace;overflow-wrap:anywhere}
+ul.tips{color:var(--mute);font-size:14px;padding-left:18px;margin:8px 0 0}
+button{font:600 14px Manrope,sans-serif;border-radius:10px;padding:9px 14px;cursor:pointer;border:1px solid var(--gold2);background:transparent;color:var(--gold)}
+a{color:var(--gold)}
+.hb{display:inline-flex;align-items:center;gap:8px;font:600 12px/1 "JetBrains Mono",monospace;color:#e9cb8e;background:#0c1511;border:1px solid #2a3d33;border-radius:999px;padding:8px 13px 8px 8px;text-decoration:none;margin-left:12px;white-space:nowrap;transition:border-color .2s,transform .2s}.hb:hover{border-color:#e0bd7a;transform:translateX(-3px)}.hb b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:linear-gradient(180deg,#e9cb8e,#b8945a);color:#140f07;font-size:12px}
+</style></head><body><div class="wrap">
+<header class="top"><a class="brand" href="/">Nightvault</a><a class="hb" href="/"><b>←</b>Home</a><a class="back" href="./shield.html">← Vault</a><span class="pill" id="net">Testnet</span></header>
+<h1>Vault monitor</h1>
+<p class="lead">A live, read-only check of the vault contract. Every token the vault holds is either in a liquidity pool or backs sealed notes. The check passes when the vault's balance covers the pool reserves.</p>
+<div class="verdict wait" id="verdict">Reading the chain…</div>
+<div class="when" id="when"></div>
+
+<div class="panel"><h2>Backing per token</h2>
+  <div class="bars" id="bars"></div>
+  <div class="legend"><span style="--c:var(--gold2)">In pools and perp engine (public)</span><span style="--c:var(--em)">Shielded (sealed notes)</span></div>
+</div>
+
+<div class="panel"><h2>Detail</h2><div class="tablewrap"><table>
+  <thead><tr><th>Token</th><th>Vault balance</th><th>Pool reserves</th><th>Perp engine</th><th>Shielded</th><th>Deposit cap</th><th>Token paused</th><th>Check</th></tr></thead>
+  <tbody id="rows"></tbody></table></div>
+  <p class="mute" style="font-size:13px;margin:10px 0 0">Raw on-chain amounts in token units. Shielded = vault balance − pool reserves − perp engine (trader margins and perp liquidity). The engine total must equal what the engine itself records. Who owns the shielded part stays private.</p>
+</div>
+
+<div class="panel"><h2>Pools</h2><div class="tablewrap"><table>
+  <thead><tr><th>Pair</th><th>Reserve 0</th><th>Reserve 1</th><th>Shares</th><th>Held privately</th></tr></thead>
+  <tbody id="pools"></tbody></table></div></div>
+
+<div class="panel"><h2>Contract</h2><dl id="facts"></dl>
+  <button id="again" style="margin-top:14px">Check again</button></div>
+
+<div class="panel"><h2>What this can and cannot show</h2><ul class="tips">
+  <li>It shows that tokens are not missing from the vault. It cannot show who owns which notes; that is the point of the vault.</li>
+  <li>Each stock token is controlled by its issuer. The issuer can pause a token, and on mainnet the token contracts also include functions to burn tokens from an address. Nightvault cannot undo either.</li>
+  <li>The admin can list tokens, create pairs and set deposit caps. It cannot move funds, and a cap never blocks withdrawals.</li>
+</ul></div>
+</div>
+<script type="module">
+const RPC = { 46630: "https://rpc.testnet.chain.robinhood.com", 4663: "https://rpc.mainnet.chain.robinhood.com" };
+const EXPL = { 46630: "https://explorer.testnet.chain.robinhood.com", 4663: null } // mainnet explorer link added once checked;
+const S = { balanceOf: "0x70a08231", pairCount: "0x173fd1db", pairIds: "0x979a4dbd", pairs: "0x673e0481", listAdmin: "0x272c4e6c", pendingAdmin: "0x26782247", depositCap: "0x20b71534", getLastRoot: "0xba70f757", privateShares: "0xa9a19ee2", paused: "0x5c975abb", nextIndex: "0xfc7e9c6f", moduleHeld: "0xf0b86641", heldExpected: "0x2061054c" };
+const $ = (id) => document.getElementById(id);
+const pad = (h) => h.replace(/^0x/, "").toLowerCase().padStart(64, "0");
+const word = (hex, i) => "0x" + hex.slice(2 + i * 64, 2 + (i + 1) * 64);
+const addrOf = (w) => "0x" + w.slice(-40);
+let rpc, id = 0;
+async function call(to, data) {
+  for (let i = 0; ; i++) { try { return await call1(to, data); } catch (e) { if (i >= 4 || /revert/i.test(e.message)) throw e; await new Promise((r) => setTimeout(r, 300 * 2 ** i)); } }
+}
+async function call1(to, data) {
+  const r = await fetch(rpc, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method: "eth_call", params: [{ to, data }, "latest"] }) });
+  const j = await r.json(); if (j.error) throw new Error(j.error.message || "call failed"); return j.result;
+}
+const tryCall = (to, data) => call(to, data).catch(() => null);
+function fmt(v, d = 18) {
+  const neg = v < 0n; if (neg) v = -v;
+  const s = v.toString().padStart(d + 1, "0"); const i = s.slice(0, -d); let f = s.slice(-d).slice(0, 6).replace(/0+$/, "");
+  const out = BigInt(i).toLocaleString("en-US") + (f ? "." + f : "");
+  return (neg ? "−" : "") + (v > 0n && out === "0" ? "< 0.000001" : out);
+}
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+function td(text, cls) { const c = document.createElement("td"); c.textContent = text; if (cls) c.className = cls; return c; }
+async function run() {
+  $("verdict").className = "verdict wait"; $("verdict").textContent = "Reading the chain…";
+  try {
+    const cfg = await (await fetch("./vault-config.json", { cache: "no-store" })).json();
+    rpc = RPC[cfg.chainId]; if (!rpc) throw new Error("unknown chain " + cfg.chainId);
+    $("net").textContent = cfg.chainId === 4663 ? "Mainnet" : "Testnet";
+    const pool = cfg.pool, names = Object.fromEntries(Object.entries(cfg.tokens).map(([k, v]) => [v.toLowerCase(), k]));
+    const n = Number(BigInt(await call(pool, S.pairCount)));
+    const reserves = {}, poolRows = [];
+    for (let i = 0; i < n; i++) {
+      const pid = await call(pool, S.pairIds + pad(i.toString(16)));
+      const p = await call(pool, S.pairs + pad(pid));
+      const t0 = addrOf(word(p, 0)).toLowerCase(), t1 = addrOf(word(p, 1)).toLowerCase();
+      const r0 = BigInt(word(p, 2)), r1 = BigInt(word(p, 3)), tot = BigInt(word(p, 4));
+      const priv = BigInt((await tryCall(pool, S.privateShares + pad(pid))) || "0x0");
+      reserves[t0] = (reserves[t0] || 0n) + r0; reserves[t1] = (reserves[t1] || 0n) + r1;
+      poolRows.push([(names[t0] || short(t0)) + " / " + (names[t1] || short(t1)), fmt(r0), fmt(r1), fmt(tot), tot ? (Number((priv * 10000n) / tot) / 100).toFixed(2) + "%" : "—"]);
+    }
+    let allOk = true; const bars = $("bars"), rows = $("rows"); bars.replaceChildren(); rows.replaceChildren();
+    for (const [sym, tok] of Object.entries(cfg.tokens)) {
+      const t = tok.toLowerCase();
+      const bal = BigInt(await call(tok, S.balanceOf + pad(pool)));
+      const mh = cfg.perp ? BigInt((await tryCall(pool, S.moduleHeld + pad(tok))) || "0x0") : 0n;
+      const ex = cfg.perp ? await tryCall(cfg.perp.engine, S.heldExpected + pad(tok)) : null;
+      const engOk = ex == null || BigInt(ex) === mh;
+      const res = (reserves[t] || 0n) + mh, shd = bal - res, ok = bal >= res && engOk; allOk &&= ok;
+      const capW = await tryCall(pool, S.depositCap + pad(tok)); const cap = capW ? BigInt(capW) : null;
+      const pw = await tryCall(tok, S.paused); const paused = pw == null ? "—" : BigInt(pw) ? "yes" : "no";
+      const tr = document.createElement("tr");
+      tr.append(td(sym), td(fmt(bal)), td(fmt(res - mh)), td(cfg.perp ? fmt(mh) + (engOk ? "" : " (mismatch)") : "—", engOk ? "" : "bad"), td(fmt(shd), shd < 0n ? "bad" : ""), td(cap == null ? "not in this version" : cap === 0n ? "none" : fmt(cap)), td(paused, paused === "yes" ? "bad" : ""), td(ok ? "backed" : "short", ok ? "ok" : "bad"));
+      rows.append(tr);
+      if (bal === 0n && res === 0n) continue;
+      const b = document.createElement("div"); b.className = "bar";
+      const head = document.createElement("div"); head.className = "head";
+      const l = document.createElement("b"); l.textContent = sym;
+      const rt = document.createElement("span"); rt.className = ok ? "ok" : "bad"; rt.textContent = fmt(bal) + " held · " + (ok ? "backed" : "short");
+      head.append(l, rt);
+      const track = document.createElement("div"); track.className = "track";
+      const total = bal > res ? bal : res; const pr = total ? Number((res * 10000n) / total) / 100 : 0;
+      const a = document.createElement("i"); a.className = "res"; a.style.width = pr + "%"; a.title = "In pools and perp engine " + fmt(res);
+      const c = document.createElement("i"); c.className = "shd"; c.style.width = (ok ? 100 - pr : 0) + "%"; c.title = "Shielded " + fmt(shd);
+      track.append(a, c); b.append(head, track); bars.append(b);
+    }
+    if (!bars.children.length) { const p = document.createElement("p"); p.className = "mute"; p.textContent = "The vault holds no tokens yet."; bars.append(p); }
+    const pt = $("pools"); pt.replaceChildren();
+    for (const r of poolRows) { const tr = document.createElement("tr"); r.forEach((x) => tr.append(td(x))); pt.append(tr); }
+    if (!poolRows.length) { const tr = document.createElement("tr"); tr.append(td("No pools yet", "mute")); pt.append(tr); }
+    const adminW = await tryCall(pool, S.listAdmin), pendW = await tryCall(pool, S.pendingAdmin);
+    const admin = adminW ? addrOf(adminW) : "—", renounced = /^0x0{40}$/.test(admin);
+    const notes = Number(BigInt((await tryCall(pool, S.nextIndex)) || "0x0"));
+    const root = await tryCall(pool, S.getLastRoot);
+    const facts = [["Vault contract", pool, EXPL[cfg.chainId] && EXPL[cfg.chainId] + "/address/" + pool], ["Network", cfg.chainId === 4663 ? "Robinhood Chain (chain 4663)" : "Robinhood Chain testnet (chain 46630)"],
+      ["Admin", renounced ? "none (given up for good)" : admin, renounced || !EXPL[cfg.chainId] ? null : EXPL[cfg.chainId] + "/address/" + admin],
+      ["Pending admin", pendW && !/^0x0{64}$/.test(pendW) ? addrOf(pendW) : "none"], ["Notes created", notes.toLocaleString("en-US")], ["Latest tree root", root || "—"]];
+    const dl = $("facts"); dl.replaceChildren();
+    for (const [k, v, href] of facts) { const dt = document.createElement("dt"); dt.textContent = k; const dd = document.createElement("dd");
+      if (href) { const a = document.createElement("a"); a.href = href; a.rel = "noopener"; a.textContent = v; dd.append(a); } else dd.textContent = v; dl.append(dt, dd); }
+    $("verdict").className = "verdict " + (allOk ? "ok" : "bad");
+    $("verdict").textContent = allOk ? "All tokens are backed." : "A token is short. Do not deposit until this is explained.";
+    $("when").textContent = "Checked " + new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC";
+  } catch (e) { $("verdict").className = "verdict bad"; $("verdict").textContent = "Could not read the chain: " + (e.message || e); }
+}
+$("again").onclick = run; run();
+</script><script src="aurora.js" defer></script>
+</body></html>
